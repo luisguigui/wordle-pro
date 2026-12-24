@@ -19,8 +19,7 @@ COLOR_BG         = "#121213"
 COLOR_EMPTY      = "#3a3a3c"
 COLOR_CORRECT    = "#6aaa64"
 COLOR_MISPLACED  = "#c9b458"
-COLOR_WRONG      = "#000000"
-COLOR_KEY_DEFAULT  = "#565758"
+COLOR_WRONG      = "#787c7e"
 COLOR_TEXT       = "#ffffff"
 COLOR_ACCENT     = "#6aaa64"
 
@@ -402,7 +401,7 @@ class WordlePro(ctk.CTk):
             for char in row:
                 btn = ctk.CTkButton(row_f, text=char, width=38, height=46,
                                     font=("Arial", 13, "bold"),
-                                    fg_color=COLOR_KEY_DEFAULT,
+                                    fg_color=COLOR_WRONG,
                                     hover_color="#606060",
                                     corner_radius=6,
                                     command=lambda c=char: self._add_letter(c))
