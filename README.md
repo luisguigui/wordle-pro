@@ -21,11 +21,13 @@
 
 **WORDLE PRO** é uma versão profissional e expandida do clássico jogo Wordle, adaptado para português e com **recursos avançados**. Permite jogar com **1 a 4 palavras simultâneas**, escolher **tamanho de palavras (5, 6 ou 7 letras)**, e oferece **feedback visual preciso** com as cores oficiais do Wordle.
 
+Também é possível jogar diretamente no navegador pelo [Wordle Pro Web](https://luisguigui.github.io/wordle-pro/). A versão desktop continua disponível pelo `termo.py`.
+
 ### ✨ Destaques Principais
 
 - 🎯 **Múltiplos Modos**: 1, 2, 3 ou 4 palavras simultâneas
 - 📏 **3 Tamanhos**: 5, 6 ou 7 letras por palavra
-- 🎨 **Cores Oficiais**: Verde (correto), Amarelo (misplaced), Cinza (errado)
+- 🎨 **Feedback por cores**: Verde (correto), amarelo (posição errada), preto (letra ausente)
 - ⌨️ **Teclado Interativo**: Clique ou use teclado físico
 - 📊 **Grid Dinâmico**: Layout adapta conforme número de palavras
 - 💾 **100+ Palavras**: Lista abrangente em português
@@ -46,7 +48,7 @@
 3. Feedback em cada tentativa:
    🟩 Verde = Letra correta no lugar certo
    🟨 Amarelo = Letra certa no lugar errado
-   ⬜ Cinza = Letra não existe na palavra
+   ⬛ Preto = Letra não existe na palavra
 4. Resolva todas as palavras para vencer
 ```
 
@@ -335,14 +337,14 @@ termo.py
 ```python
 COLOR_CORRECT = "#6aaa64"      # Verde (letra certa, lugar certo)
 COLOR_MISPLACED = "#c9b458"    # Amarelo (letra certa, lugar errado)
-COLOR_WRONG = "#787c7e"        # Cinza (letra não existe)
+COLOR_WRONG = "#000000"        # Preto (letra não existe)
 COLOR_EMPTY = "#3a3a3c"        # Cinza escuro (célula vazia)
 ```
 
 **Prioridade de cores**:
 1. Se green (correto) em posição: GREEN
 2. Se yellow (misplaced): YELLOW (mas não sobrescreve GREEN)
-3. Se gray (errado): GRAY
+3. Se preto (errado): PRETO
 
 ---
 
@@ -554,7 +556,7 @@ self.full_word_list = [
 ```python
 COLOR_CORRECT = "#6aaa64"      # Mude para "#00FF00" (verde puro)
 COLOR_MISPLACED = "#c9b458"    # Mude para "#FFFF00" (amarelo puro)
-COLOR_WRONG = "#787c7e"        # Mude para "#808080" (cinza puro)
+COLOR_WRONG = "#000000"        # Preto para letras que não existem na palavra
 ```
 
 ### Aumentar Tentativas

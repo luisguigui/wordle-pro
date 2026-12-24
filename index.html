@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121213">
+  <link rel="icon" href="data:,">
+  <title>Wordle Pro</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #121213;
+      color: #fff;
+      --green: #6aaa64;
+      --yellow: #c9b458;
+      --wrong: #000;
+      --border: #565758;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: #121213; }
+    button, select { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(900px, 100%); margin: 0 auto; padding: 22px 16px 30px; }
+    header { padding-bottom: 14px; border-bottom: 1px solid #3a3a3c; text-align: center; }
+    h1 { margin: 0; color: var(--green); font-size: clamp(1.8rem, 6vw, 2.5rem); letter-spacing: .08em; }
+    header p { margin: 6px 0 0; color: #999; font-size: .9rem; }
+    main { padding-top: 22px; }
+    .panel { max-width: 520px; margin: 26px auto; padding: 22px; border: 1px solid #303033; border-radius: 14px; background: #1a1a1b; }
+    .panel h2 { margin: 0 0 18px; color: var(--green); font-size: 1.15rem; }
+    .field { margin: 16px 0; }
+    .field label { display: block; margin-bottom: 8px; color: #ccc; }
+    .choices { display: flex; gap: 8px; }
+    .choice { flex: 1; min-height: 42px; border: 1px solid #444; border-radius: 8px; background: #252527; cursor: pointer; }
+    .choice[aria-pressed="true"] { border-color: var(--green); background: var(--green); color: #101010; font-weight: 700; }
+    .primary, .secondary { min-height: 44px; border: 0; border-radius: 8px; padding: 0 18px; font-weight: 700; cursor: pointer; }
+    .primary { width: 100%; margin-top: 12px; background: var(--green); color: #111; }
+    .primary:disabled { cursor: wait; opacity: .6; }
+    .secondary { background: #29292b; }
+    .status { min-height: 1.4em; margin: 12px 0 0; color: #bbb; text-align: center; }
+    .status.error { color: #ff8888; }
+    .game-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #aaa; font-size: .9rem; }
+    .boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 20px auto; }
+    .board { min-width: 0; padding: 12px; border: 1px solid #303033; border-radius: 12px; background: #1a1a1b; }
+    .board h2 { margin: 0 0 10px; color: #aaa; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-align: center; }
+    .board.solved h2 { color: var(--green); }
+    .rows { display: grid; gap: 5px; }
+    .row { display: grid; grid-template-columns: repeat(var(--word-length), minmax(0, 1fr)); gap: 5px; }
+    .cell { display: grid; aspect-ratio: 1; place-items: center; border: 2px solid var(--border); border-radius: 3px; background: transparent; font-size: clamp(.85rem, 3.5vw, 1.25rem); font-weight: 700; }
+    .cell.filled { border-color: #777; }
+    .cell.correct { border-color: var(--green); background: var(--green); }
+    .cell.misplaced { border-color: var(--yellow); background: var(--yellow); color: #111; }
+    .cell.wrong { border-color: #252527; background: var(--wrong); }
+    .keyboard { display: grid; gap: 7px; max-width: 570px; margin: 22px auto 0; }
+    .key-row { display: flex; justify-content: center; gap: 5px; }
+    .key { min-width: 0; height: 48px; flex: 1; border: 1px solid #565758; border-radius: 5px; background: #565758; font-size: clamp(.7rem, 3vw, .95rem); font-weight: 700; cursor: pointer; }
+    .key.wrong { border-color: #29292b; background: var(--wrong); }
+    .key.correct { border-color: var(--green); background: var(--green); color: #111; }
+    .key.misplaced { border-color: var(--yellow); background: var(--yellow); color: #111; }
+    .key.action { flex: 1.5; font-size: .7rem; }
+    .result { margin: 14px 0 0; color: #ddd; text-align: center; font-weight: 700; }
+    [hidden] { display: none !important; }
+    @media (max-width: 620px) {
+      .shell { padding: 14px 10px 22px; }
+      .boards { grid-template-columns: 1fr; gap: 10px; margin: 14px auto; }
+      .board { padding: 9px; }
+      .rows { gap: 4px; }
+      .row { gap: 4px; }
+      .cell { max-height: 42px; }
+      .key { height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>WORDLE PRO</h1>
+      <p>Adivinhe as palavras. Verde: posição certa; amarelo: posição errada; preto: letra ausente.</p>
+    </header>
+    <main>
+      <section id="menu" class="panel" aria-labelledby="menu-title">
+        <h2 id="menu-title">Configurar partida</h2>
+        <div class="field">
+          <label>Palavras simultâneas</label>
+          <div class="choices" id="word-count" role="group" aria-label="Palavras simultâneas"></div>
+        </div>
+        <div class="field">
+          <label>Tamanho das palavras</label>
+          <div class="choices" id="word-length" role="group" aria-label="Tamanho das palavras"></div>
+        </div>
+        <button id="start" class="primary" type="button" disabled>Carregando palavras…</button>
+        <p id="load-status" class="status" role="status" aria-live="polite">Carregando banco de palavras…</p>
+      </section>
+
+      <section id="game" hidden aria-label="Partida">
+        <div class="game-bar">
+          <button id="back" class="secondary" type="button">← Menu</button>
+          <span id="game-info"></span>
+        </div>
+        <p id="game-status" class="status" role="status" aria-live="polite"></p>
+        <div id="boards" class="boards"></div>
+        <div id="keyboard" class="keyboard" aria-label="Teclado virtual"></div>
+        <p id="result" class="result" role="status" aria-live="polite"></p>
+        <button id="new-game" class="primary" type="button" hidden>Nova partida</button>
+      </section>
+    </main>
+  </div>
+  <script>
+    const keyPriority = { wrong: 1, misplaced: 2, correct: 3 };
+    const alphabetRows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+    const menu = document.querySelector("#menu");
+    const game = document.querySelector("#game");
+    const startButton = document.querySelector("#start");
+    const loadStatus = document.querySelector("#load-status");
+    let dictionary = {};
+    let selectedCount = 1;
+    let selectedLength = 5;
+    let boards = [];
+    let attempt = 0;
+    let maxAttempts = 6;
+    let guess = "";
+    let finished = false;
+    let keyButtons = new Map();
+
+    function addChoices(container, values, selected, update) {
+      for (const value of values) {
+        const button = document.createElement("button");
+        button.className = "choice";
+        button.type = "button";
+        button.textContent = value;
+        button.setAttribute("aria-pressed", String(value === selected));
+        button.addEventListener("click", () => {
+          update(value);
+          for (const choice of container.children) {
+            choice.setAttribute("aria-pressed", String(choice === button));
+          }
+        });
+        container.append(button);
+      }
+    }
+
+    addChoices(document.querySelector("#word-count"), [1, 2, 3, 4], selectedCount, value => selectedCount = value);
+    addChoices(document.querySelector("#word-length"), [5, 6, 7], selectedLength, value => selectedLength = value);
+
+    function scoreGuess(word, answer) {
+      const result = Array(word.length).fill("wrong");
+      const remaining = new Map();
+      for (let index = 0; index < word.length; index++) {
+        if (word[index] === answer[index]) {
+          result[index] = "correct";
+        } else {
+          remaining.set(answer[index], (remaining.get(answer[index]) || 0) + 1);
+        }
+      }
+      for (let index = 0; index < word.length; index++) {
+        if (result[index] !== "wrong") continue;
+        const count = remaining.get(word[index]) || 0;
+        if (count > 0) {
+          result[index] = "misplaced";
+          remaining.set(word[index], count - 1);
+        }
+      }
+      return result;
+    }
+
+    function createBoard(index) {
+      const section = document.createElement("section");
+      section.className = "board";
+      const title = document.createElement("h2");
+      title.textContent = `PALAVRA ${index + 1}`;
+      const rows = document.createElement("div");
+      rows.className = "rows";
+      rows.style.setProperty("--word-length", selectedLength);
+      const cells = [];
+      for (let rowIndex = 0; rowIndex < maxAttempts; rowIndex++) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const rowCells = [];
+        for (let column = 0; column < selectedLength; column++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.setAttribute("aria-label", "vazio");
+          row.append(cell);
+          rowCells.push(cell);
+        }
+        rows.append(row);
+        cells.push(rowCells);
+      }
+      section.append(title, rows);
+      return { answer: dictionary[selectedLength][Math.floor(Math.random() * dictionary[selectedLength].length)], solved: false, element: section, cells };
+    }
+
+    function updateCurrentRow() {
+      for (const board of boards) {
+        if (board.solved) continue;
+        board.cells[attempt].forEach((cell, index) => {
+          cell.textContent = guess[index] || "";
+          cell.classList.toggle("filled", Boolean(guess[index]));
+          cell.setAttribute("aria-label", guess[index] || "vazio");
+        });
+      }
+    }
+
+    function renderKeyboard() {
+      const keyboard = document.querySelector("#keyboard");
+      keyboard.replaceChildren();
+      keyButtons = new Map();
+      alphabetRows.forEach((letters, rowIndex) => {
+        const row = document.createElement("div");
+        row.className = "key-row";
+        if (rowIndex === 2) row.append(makeKey("ENTER", submitGuess, "action"));
+        for (const letter of letters) {
+          const button = makeKey(letter, () => addLetter(letter));
+          keyButtons.set(letter, button);
+          row.append(button);
+        }
+        if (rowIndex === 2) row.append(makeKey("⌫", deleteLetter, "action"));
+        keyboard.append(row);
+      });
+    }
+
+    function makeKey(label, action, extraClass = "") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `key ${extraClass}`.trim();
+      button.textContent = label;
+      button.setAttribute("aria-label", label === "⌫" ? "Apagar letra" : label);
+      button.addEventListener("click", action);
+      return button;
+    }
+
+    function startGame() {
+      const words = dictionary[selectedLength] || [];
+      if (!words.length) {
+        loadStatus.textContent = `Não há palavras válidas com ${selectedLength} letras no banco.`;
+        loadStatus.classList.add("error");
+        return;
+      }
+      attempt = 0;
+      guess = "";
+      finished = false;
+      maxAttempts = selectedCount + 5;
+      boards = Array.from({ length: selectedCount }, (_, index) => createBoard(index));
+      menu.hidden = true;
+      game.hidden = false;
+      document.querySelector("#game-info").textContent = `${selectedCount} ${selectedCount === 1 ? "palavra" : "palavras"} · ${selectedLength} letras · ${maxAttempts} tentativas`;
+      document.querySelector("#game-status").textContent = "Digite seu palpite e pressione Enter.";
+      document.querySelector("#result").textContent = "";
+      document.querySelector("#new-game").hidden = true;
+      document.querySelector("#boards").replaceChildren(...boards.map(board => board.element));
+      renderKeyboard();
+      updateCurrentRow();
+    }
+
+    function addLetter(letter) {
+      if (finished || guess.length >= selectedLength) return;
+      guess += letter;
+      updateCurrentRow();
+    }
+
+    function deleteLetter() {
+      if (finished || !guess) return;
+      guess = guess.slice(0, -1);
+      updateCurrentRow();
+    }
+
+    function submitGuess() {
+      if (finished || guess.length !== selectedLength) return;
+      const keyboardScores = new Map();
+      for (const board of boards) {
+        if (board.solved) continue;
+        const scores = scoreGuess(guess, board.answer);
+        scores.forEach((score, index) => {
+          const cell = board.cells[attempt][index];
+          cell.classList.remove("filled");
+          cell.classList.add(score);
+          cell.setAttribute("aria-label", `${guess[index]}: ${score}`);
+          if ((keyPriority[score] || 0) > (keyPriority[keyboardScores.get(guess[index])] || 0)) {
+            keyboardScores.set(guess[index], score);
+          }
+        });
+        if (guess === board.answer) {
+          board.solved = true;
+          board.element.classList.add("solved");
+        }
+      }
+      for (const [letter, score] of keyboardScores) {
+        const button = keyButtons.get(letter);
+        const previous = [...button.classList].find(name => keyPriority[name]);
+        if ((keyPriority[score] || 0) > (keyPriority[previous] || 0)) {
+          button.classList.remove("wrong", "misplaced", "correct");
+          button.classList.add(score);
+        }
+      }
+      attempt++;
+      guess = "";
+      if (boards.every(board => board.solved)) {
+        finishGame("Você acertou todas as palavras! Parabéns.");
+      } else if (attempt >= maxAttempts) {
+        const answers = boards.map((board, index) => `Palavra ${index + 1}: ${board.answer}`).join(" · ");
+        finishGame(`Fim de jogo. ${answers}`);
+      } else {
+        document.querySelector("#game-status").textContent = "Palpite registrado. Tente novamente.";
+        updateCurrentRow();
+      }
+    }
+
+    function finishGame(message) {
+      finished = true;
+      document.querySelector("#game-status").textContent = "";
+      document.querySelector("#result").textContent = message;
+      document.querySelector("#new-game").hidden = false;
+    }
+
+    startButton.addEventListener("click", startGame);
+    document.querySelector("#back").addEventListener("click", () => {
+      finished = true;
+      game.hidden = true;
+      menu.hidden = false;
+    });
+    document.querySelector("#new-game").addEventListener("click", startGame);
+    document.addEventListener("keydown", event => {
+      if (game.hidden || finished) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        submitGuess();
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        deleteLetter();
+      } else if (/^[a-z]$/i.test(event.key)) {
+        addLetter(event.key.toUpperCase());
+      }
+    });
+
+    fetch("./words_db.json")
+      .then(response => {
+        if (!response.ok) throw new Error(`Falha ao carregar o banco (${response.status}).`);
+        return response.json();
+      })
+      .then(raw => {
+        for (const [size, words] of Object.entries(raw)) {
+          dictionary[size] = [...new Set(words
+            .filter(word => typeof word === "string")
+            .map(word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim())
+            .filter(word => word.length === Number(size) && /^[A-Z]+$/.test(word)))];
+        }
+        startButton.disabled = false;
+        startButton.textContent = "Jogar agora";
+        loadStatus.textContent = "Banco de palavras carregado.";
+      })
+      .catch(error => {
+        startButton.textContent = "Banco indisponível";
+        loadStatus.textContent = `${error.message} Confira se words_db.json está publicado junto com a página.`;
+        loadStatus.classList.add("error");
+      });
+  </script>
+</body>
+</html>
