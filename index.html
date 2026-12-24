@@ -42,7 +42,9 @@
     .status.error { color: #ff8888; }
     .game-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #aaa; font-size: .9rem; }
     .boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 20px auto; }
+    .boards.single { grid-template-columns: minmax(0, 1fr); }
     .board { min-width: 0; padding: 12px; border: 1px solid #303033; border-radius: 12px; background: #1a1a1b; }
+    .boards.single .board { width: min(100%, 390px); justify-self: center; }
     .board h2 { margin: 0 0 10px; color: #aaa; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-align: center; }
     .board.solved h2 { color: var(--green); }
     .rows { display: grid; gap: 5px; }
@@ -64,6 +66,9 @@
     @media (max-width: 620px) {
       .shell { padding: 14px 10px 22px; }
       .boards { grid-template-columns: 1fr; gap: 10px; margin: 14px auto; }
+      .game-bar { flex-wrap: wrap; }
+      .game-bar span { margin-left: auto; text-align: right; }
+      .boards.single .board { width: 100%; }
       .board { padding: 9px; }
       .rows { gap: 4px; }
       .row { gap: 4px; }
@@ -248,7 +253,9 @@
       document.querySelector("#game-status").textContent = "Digite seu palpite e pressione Enter.";
       document.querySelector("#result").textContent = "";
       document.querySelector("#new-game").hidden = true;
-      document.querySelector("#boards").replaceChildren(...boards.map(board => board.element));
+      const boardContainer = document.querySelector("#boards");
+      boardContainer.classList.toggle("single", selectedCount === 1);
+      boardContainer.replaceChildren(...boards.map(board => board.element));
       renderKeyboard();
       updateCurrentRow();
     }
